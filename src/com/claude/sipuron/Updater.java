@@ -24,12 +24,12 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 
 /**
- * Looks for a newer version among the public releases of the app's GitHub repository,
- * downloads it and opens Android's installer. A release's tag is "v" + versionCode
- * and its file is sipuron.apk.
+ * Looks for a newer version in the dist folder of the app's public GitHub repository
+ * (dist/latest.json: {"code":10,"name":"1.9","notes":"..."} and dist/sipuron.apk),
+ * downloads it and opens Android's installer.
  */
 public class Updater {
-    static final String LATEST = "https://api.github.com/repos/meirf770/sipuron-player/releases/latest";
+    static final String BASE = "https://raw.githubusercontent.com/meirf770/sipuron-player/main/dist/";
     static final String MIME = "application/vnd.android.package-archive";
     private static boolean busy;
 
@@ -52,16 +52,11 @@ public class Updater {
             public void run() {
                 String err = null; int code = 0; String name = "", url = null, notes = "";
                 try {
-                    JSONObject o = new JSONObject(get(LATEST));
-                    String tag = o.optString("tag_name", "");
-                    code = Integer.parseInt(tag.replaceAll("[^0-9]", ""));
-                    name = o.optString("name", tag);
-                    notes = o.optString("body", "");
-                    JSONArray as = o.optJSONArray("assets");
-                    for (int i = 0; as != null && i < as.length(); i++) {
-                        JSONObject x = as.getJSONObject(i);
-                        if (x.optString("name").endsWith(".apk")) url = x.optString("browser_download_url");
-                    }
+                    JSONObject o = new JSONObject(get(BASE + "latest.json?t=" + System.currentTimeMillis()));
+                    code = o.getInt("code");
+                    name = o.optString("name", "");
+                    notes = o.optString("notes", "");
+                    url = BASE + o.optString("file", "sipuron.apk");
                     sp.edit().putLong("updAt", System.currentTimeMillis()).apply();
                 } catch (Throwable t) { err = t.getMessage(); }
                 final int fc = code; final String fn = name, fu = url, fnotes = notes, fe = err;
