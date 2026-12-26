@@ -6,8 +6,8 @@
 כל משתמש מתחבר באפליקציה לחשבון סיפורון שלו. האפליקציה לא שומרת סיסמה ולא כוללת חשבון של אף אחד.
 
 ## התקנה
-מורידים את `sipuron.apk` מהגרסה האחרונה בעמוד Releases ומתקינים. האפליקציה מציעה עדכונים בעצמה.
+מורידים את [`dist/sipuron.apk`](dist/sipuron.apk) ומתקינים. האפליקציה מציעה עדכונים בעצמה.
 
 ## בנייה
 `bash build.sh` (צריך aapt, dalvik-exchange, zipalign, apksigner ו־android-sdk-platform-23).
-גרסה חדשה מתפרסמת כ־Release עם התג `v<versionCode>` והקובץ `sipuron.apk`.
+גרסה חדשה מתפרסמת בתיקייה `dist`: הקובץ `sipuron.apk` והקובץ `latest.json` עם מספר הגרסה.
