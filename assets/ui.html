@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>סיפורון</title>
+<style>
+  :root { --p:#622eb4; --p2:#8a5be0; --bg:#f6f3fc; --card:#fff; --txt:#1d1530; --mut:#6c6580; --ok:#1f9d61; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body { margin:0; font-family: system-ui, "Noto Sans Hebrew", sans-serif; background:var(--bg); color:var(--txt); padding-bottom:170px; }
+  header { background:linear-gradient(135deg,var(--p),var(--p2)); color:#fff; padding:18px 16px 16px; }
+  header h1 { margin:0; font-size:24px; text-align:center; }
+  header .logo { width:78%; max-width:340px; display:block; margin:0 auto; }
+  header .sub { opacity:.9; font-size:14px; margin-top:4px; text-align:center; }
+  .wrap { padding:14px; }
+  .shema { display:flex; align-items:center; justify-content:center; gap:10px; width:100%; border:0; border-radius:18px; padding:18px; font-size:22px; font-weight:700; color:#fff; background:#e08a1e; box-shadow:0 3px 10px rgba(224,138,30,.35); margin-bottom:14px; }
+  .shema small { font-weight:400; font-size:14px; opacity:.9; }
+  .today { background:var(--card); border-radius:18px; padding:16px; box-shadow:0 2px 10px rgba(60,30,110,.08); margin-bottom:16px; border:2px solid var(--p2); }
+  .today .lbl { display:inline-block; background:var(--p); color:#fff; border-radius:999px; padding:3px 10px; font-size:13px; font-weight:700; }
+  .today .t { font-size:20px; font-weight:700; margin:10px 0 4px; line-height:1.35; }
+  .today .d { color:var(--mut); font-size:14px; }
+  .today button { margin-top:12px; width:100%; border:0; border-radius:14px; padding:14px; font-size:19px; font-weight:700; color:#fff; background:var(--p); }
+  .search { width:100%; padding:12px 14px; border-radius:12px; border:1px solid #d8d0ea; font-size:16px; margin-bottom:10px; background:#fff; }
+  .lh { display:flex; align-items:center; justify-content:space-between; margin-bottom:8px; }
+  .lh h2 { margin:4px 2px; }
+  .chip { border:1px solid #cbbdf0; background:#fff; color:var(--p); border-radius:999px; padding:7px 14px; font-size:14px; font-weight:700; }
+  .chip.on { background:var(--p); color:#fff; border-color:var(--p); }
+  h2 { font-size:16px; color:var(--mut); margin:4px 2px 8px; }
+  .row { display:flex; align-items:center; gap:10px; background:var(--card); border-radius:12px; padding:12px; margin-bottom:6px; }
+  .row .t { flex:1; font-size:16px; line-height:1.35; }
+  .row .d { color:var(--mut); font-size:13px; white-space:nowrap; }
+  .row .ok { color:var(--ok); font-size:15px; width:16px; }
+  .row.cur { background:#ece3fb; }
+  .row.cur .t { font-weight:700; color:var(--p); }
+  .status { color:var(--mut); font-size:14px; text-align:center; padding:8px; min-height:20px; }
+  .links { text-align:center; padding:16px 0 4px; }
+  .ver { color:var(--mut); font-size:12px; margin-top:10px; }
+  .links a { color:var(--p); margin:0 10px; font-size:14px; }
+  .bar { position:fixed; left:0; right:0; bottom:0; background:#fff; box-shadow:0 -3px 14px rgba(40,20,80,.15); padding:10px 14px 14px; display:none; }
+  .bar.on { display:block; }
+  .bar .top { display:flex; align-items:center; gap:8px; }
+  .bar .top .bt { flex:1; }
+  .boost { flex:none; display:flex; align-items:center; gap:2px; border:0; border-radius:999px; background:#efe8fa; color:var(--p); font-size:13px; font-weight:700; height:36px; min-width:44px; padding:0 8px; justify-content:center; }
+  .boost .pl { font-size:12px; }
+  .boost.hi { background:var(--p); color:#fff; }
+  .bar .bt { font-weight:700; font-size:15px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .bar .msg { font-size:13px; color:#c0392b; min-height:16px; }
+  .bar input[type=range] { width:100%; direction:ltr; accent-color:var(--p); margin:6px 0 0; }
+  .times { display:flex; justify-content:space-between; font-size:12px; color:var(--mut); direction:ltr; }
+  .ctl { direction:ltr; display:flex; align-items:center; justify-content:center; gap:18px; margin-top:4px; }
+  .ctl button { display:flex; align-items:center; justify-content:center; padding:0; border:0; background:#efe8fa; color:var(--p); border-radius:50%; width:52px; height:52px; font-size:15px; font-weight:700; }
+  .ctl .pp { width:68px; height:68px; background:var(--p); color:#fff; font-size:28px; }
+  .ctl .sp { border-radius:12px; width:auto; padding:0 12px; height:40px; font-size:14px; }
+</style>
+</head>
+<body>
+<header>
+  <h1><img src="logo.png" alt="סיפורון" class="logo"></h1>
+  <div class="sub">סיפור חדש בכל יום</div>
+</header>
+<div class="wrap">
+  <button class="shema" id="shema">קריאת שמע <small id="shemaD"></small></button>
+  <div class="today" id="today" style="display:none">
+    <span class="lbl">הסיפור החדש</span>
+    <div class="t" id="todayT"></div>
+    <div class="d" id="todayD"></div>
+    <button id="todayB">▶ להשמיע</button>
+  </div>
+  <div class="status" id="status"></div>
+  <input class="search" id="q" type="search" placeholder="חיפוש סיפור לפי מילה או מספר">
+  <div class="lh"><h2>כל הסיפורים</h2><button id="unh" class="chip">רק מה שלא שמעתי</button></div>
+  <div id="list"></div>
+  <div class="links"><a href="#" id="ref">לרענן את הרשימה</a><a href="#" id="site">לפתוח את האתר</a><a href="#" id="upd">לבדוק עדכון</a><a href="#" id="dbg">להעתיק פרטים לבדיקה</a><div class="ver" id="ver"></div></div>
+</div>
+
+<div class="bar" id="bar">
+  <div class="top"><div class="bt" id="bt"></div><button id="boost" class="boost" aria-label="הגברה"></button></div>
+  <div class="msg" id="msg"></div>
+  <input type="range" id="seek" min="0" max="1000" value="0">
+  <div class="times"><span id="tp">0:00</span><span id="td">0:00</span></div>
+  <div class="ctl">
+    <button id="sp" class="sp">1x</button>
+    <button id="rew" aria-label="10 שניות אחורה"><svg viewBox="0 0 24 24" width="34" height="34" aria-hidden="true"><path d="M12 5a7 7 0 1 1-6.3 4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M12 1.6v6.8l-4.2-3.4z" fill="currentColor"/><text x="12" y="12.3" dominant-baseline="central" font-size="7.4" text-anchor="middle" font-weight="700" fill="currentColor" font-family="sans-serif">10</text></svg></button>
+    <button id="pp" class="pp"><svg viewBox="0 0 24 24" width="34" height="34"><path d="M8.5 5.5v13l10.5-6.5z" fill="currentColor"/></svg></button>
+    <button id="fwd" aria-label="10 שניות קדימה"><svg viewBox="0 0 24 24" width="34" height="34" aria-hidden="true"><g transform="translate(24,0) scale(-1,1)"><path d="M12 5a7 7 0 1 1-6.3 4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M12 1.6v6.8l-4.2-3.4z" fill="currentColor"/></g><text x="12" y="12.3" dominant-baseline="central" font-size="7.4" text-anchor="middle" font-weight="700" fill="currentColor" font-family="sans-serif">10</text></svg></button>
+    <button id="stop" class="sp" aria-label="עצירה"><svg viewBox="0 0 24 24" width="22" height="22"><rect x="4" y="4" width="16" height="16" rx="2.5" fill="currentColor"/></svg></button>
+  </div>
+</div>
+
+<script>
+var onlyNew=localStorage.getItem('onlyNew')==='1';
+var items=[], shema=null, newest=null, done={}, st={}, dragging=false;
+var ICON_PLAY='<svg viewBox="0 0 24 24" width="34" height="34"><path d="M8.5 5.5v13l10.5-6.5z" fill="currentColor"/></svg>', ICON_PAUSE='<svg viewBox="0 0 24 24" width="32" height="32"><rect x="6" y="5" width="4.2" height="14" rx="1.2" fill="currentColor"/><rect x="13.8" y="5" width="4.2" height="14" rx="1.2" fill="currentColor"/></svg>', ICON_LOAD='<svg viewBox="0 0 24 24" width="32" height="32"><circle cx="5" cy="12" r="2.2" fill="currentColor"/><circle cx="12" cy="12" r="2.2" fill="currentColor"/><circle cx="19" cy="12" r="2.2" fill="currentColor"/></svg>', lastIc='r';
+var SPEEDS=[1,1.25,1.5,0.75];
+var BOOSTS=[0,600,1200], BLBL={0:'רגיל',600:'חזק',1200:'חזק מאוד'};
+function showBoost(b){ if(b===lastBoost) return; lastBoost=b; var el=$('boost'); var lv=b>=1200?2:(b>0?1:0);
+  var w1='<path d="M15.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>';
+  var w2='<path d="M18.5 5.5a9 9 0 0 1 0 13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>';
+  el.innerHTML='<svg viewBox="0 0 24 24" width="24" height="24"><path d="M3 9.5h4l5-4.5v14l-5-4.5H3z" fill="currentColor"/>'+(lv>=1?w1:'')+(lv>=2?w2:'')+'</svg>'+(lv>0?'<span class="pl">+'+lv+'</span>':'');
+  el.className='boost'+(lv>0?' hi':''); }
+var lastBoost=-1;
+function $(id){ return document.getElementById(id); }
+function loadDone(){ try{ done=JSON.parse(App.done()||'{}'); }catch(e){ done={}; } items.forEach(function(it){ if(it.c) done[it.u]=1; }); }
+function status(s){ $('status').textContent=s||''; }
+function fmt(ms){ if(!ms||ms<0) ms=0; var s=Math.floor(ms/1000), m=Math.floor(s/60); s%=60; var h=Math.floor(m/60); m%=60;
+  return (h? h+':'+(m<10?'0':'') : '')+m+':'+(s<10?'0':'')+s; }
+function play(it){ if(!it) return; App.play(it.u, it.t); st.lesson=it.u; render(); }
+
+function onList(){
+  try{ items=JSON.parse(App.list()||'[]'); }catch(e){ items=[]; }
+  loadDone();
+  shema=null; newest=null;
+  items.forEach(function(it){
+    if(!shema && it.t.indexOf('קריאת שמע')>=0) shema=it;
+    if(it.n!=null && (!newest || it.n>newest.n)) newest=it;
+  });
+  $('shemaD').textContent=shema&&shema.d? '('+shema.d+')' : '';
+  if(newest){ $('today').style.display='block'; $('todayT').textContent=newest.t; $('todayD').textContent=newest.d? 'אורך '+newest.d : ''; }
+  var at=App.listAt();
+  status(items.length? '' : 'עוד לא נטענה רשימה. מחכה לאתר...');
+  render();
+}
+
+function render(){
+  var q=$('q').value.trim();
+  var list=items.filter(function(it){ return it.n!=null && it!==newest; });
+  list.sort(function(a,b){ return b.n-a.n; });
+  if(q) list=items.filter(function(it){ return it.t.indexOf(q)>=0; });
+  if(onlyNew) list=list.filter(function(it){ return !done[it.u]; });
+  var h='';
+  list.forEach(function(it,i){
+    var cur= st.lesson===it.u ? ' cur' : '';
+    h+='<div class="row'+cur+'" data-i="'+items.indexOf(it)+'"><span class="ok">'+(done[it.u]?'✓':'')+'</span><span class="t"></span><span class="d">'+(it.d||'')+'</span></div>';
+  });
+  var L=$('list'); L.innerHTML=h;
+  var rows=L.querySelectorAll('.row');
+  for(var k=0;k<rows.length;k++){ rows[k].querySelector('.t').textContent=items[+rows[k].getAttribute('data-i')].t; }
+}
+
+$('list').addEventListener('click',function(e){ var r=e.target.closest('.row'); if(r) play(items[+r.getAttribute('data-i')]); });
+$('shema').onclick=function(){ if(shema) play(shema); else status('קריאת שמע עוד לא נמצאה ברשימה'); };
+$('todayB').onclick=function(){ play(newest); };
+$('q').oninput=render;
+function showChip(){ $('unh').className='chip'+(onlyNew?' on':''); }
+$('unh').onclick=function(){ onlyNew=!onlyNew; localStorage.setItem('onlyNew',onlyNew?'1':'0'); showChip(); render(); };
+showChip();
+$('upd').onclick=function(e){ e.preventDefault(); App.checkUpdate(); };
+try{ $('ver').textContent='גרסה '+App.version(); }catch(e){}
+$('dbg').onclick=function(e){ e.preventDefault(); App.copyDebug(); };
+$('ref').onclick=function(e){ e.preventDefault(); App.refresh(); };
+$('site').onclick=function(e){ e.preventDefault(); App.openSite(); };
+$('boost').onclick=function(){ var cur=st.boost||0, i=BOOSTS.indexOf(cur); var n=BOOSTS[(i+1)%BOOSTS.length]; App.setBoostIdle(n); App.cmd('boost:'+n); st.boost=n; showBoost(n); };
+$('pp').onclick=function(){ App.cmd('toggle'); };
+$('rew').onclick=function(){ App.cmd('rel:-10000'); };
+$('fwd').onclick=function(){ App.cmd('rel:10000'); };
+$('stop').onclick=function(){ App.cmd('stop'); };
+$('sp').onclick=function(){ var cur=st.speed||1, i=SPEEDS.indexOf(cur); var n=SPEEDS[(i+1)%SPEEDS.length]; App.cmd('speed:'+n); App.setSpeedIdle(n); $('sp').textContent=n+'x'; };
+$('seek').addEventListener('input',function(){ dragging=true; $('tp').textContent=fmt(this.value/1000*(st.dur||0)); });
+$('seek').addEventListener('change',function(){ dragging=false; if(st.dur) App.cmd('to:'+Math.round(this.value/1000*st.dur)); });
+
+var lastLesson='';
+setInterval(function(){
+  try{ st=JSON.parse(App.state()); }catch(e){ return; }
+  var bar=$('bar');
+  if(st.on || st.err){ bar.classList.add('on'); } else { bar.classList.remove('on'); }
+  $('bt').textContent=st.title||'';
+  $('msg').textContent=st.err? st.err : (st.loading? 'טוען את הסיפור...' : '');
+  var ic= st.loading? 'l' : (st.playing? 'p' : 'r'); if(ic!==lastIc){ lastIc=ic; $('pp').innerHTML= ic==='l'? ICON_LOAD : (ic==='p'? ICON_PAUSE : ICON_PLAY); }
+  $('sp').textContent=(st.speed||1)+'x';
+  showBoost(st.boost||0);
+  if(!dragging){ $('seek').value= st.dur? Math.round(st.pos/st.dur*1000) : 0; $('tp').textContent=fmt(st.pos); }
+  $('td').textContent=fmt(st.dur);
+  if(st.lesson!==lastLesson || (!st.playing && st.pos>0 && st.pos>=st.dur-1500)){ lastLesson=st.lesson; loadDone(); render(); }
+}, 500);
+
+onList();
+</script>
+</body>
+</html>
