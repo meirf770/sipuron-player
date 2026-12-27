@@ -44,7 +44,9 @@ public class MainActivity extends Activity {
     private String probeLesson, probeTitle;
     private boolean probeWeb, loginMode, scraping;
     private int probeToken;
-    private String scrapeJs, probeJs, webJs, markJs, guardJs;
+    private String scrapeJs, probeJs, webJs, markJs, guardJs, markRowJs;
+    private String siteMark; // story whose "heard" button the site page should press
+    private final java.util.ArrayList<String> markQueue = new java.util.ArrayList<>();
     private boolean probeMark;
 
     @Override
@@ -57,6 +59,7 @@ public class MainActivity extends Activity {
         webJs = asset("webplay.js");
         markJs = asset("mark.js");
         guardJs = asset("guard.js");
+        markRowJs = asset("markrow.js");
         if (Build.VERSION.SDK_INT >= 33) {
             try { requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 1); } catch (Throwable t) { }
         }
@@ -111,7 +114,8 @@ public class MainActivity extends Activity {
                 if (isLogin(url)) { needLogin(); return; }
                 if (url.contains("/SIPURON/")) {
                     if (loginMode) hideLogin();
-                    if (!scraping) { scraping = true; v.evaluateJavascript(scrapeJs, null); }
+                    if (siteMark != null) v.evaluateJavascript("window.__mark=" + JSONObject.quote(lessonCode(siteMark)) + ";" + markRowJs, null);
+                    else if (!scraping) { scraping = true; v.evaluateJavascript(scrapeJs, null); }
                 } else if (url.startsWith("https://my.schooler.biz/") && loginMode) {
                     // Signed in: the site goes to its home page. Go on to the stories.
                     v.loadUrl(home());
@@ -220,7 +224,34 @@ public class MainActivity extends Activity {
     }
 
     /** After the app plays a story to the end, have the site mark it as heard too. */
+    /** After a story ends in the app: press its "heard" button on the site, so other phones see it. */
     void markOnSite(final String lesson) {
+        h.post(new Runnable() {
+            public void run() {
+                if (!markQueue.contains(lesson)) markQueue.add(lesson);
+                nextMark();
+            }
+        });
+    }
+
+    private void nextMark() {
+        if (siteMark != null || scraping || loginMode || markQueue.isEmpty()) return;
+        siteMark = markQueue.remove(0);
+        final String m = siteMark;
+        site.loadUrl(home());
+        h.postDelayed(new Runnable() { public void run() { if (m.equals(siteMark)) markDone(m, "timeout"); } }, 40000);
+    }
+
+    private void markDone(String lesson, String res) {
+        siteMark = null;
+        site.loadUrl("about:blank");
+        if (!"ok".equals(res)) markByPlay(lesson); // the old way: let the site's player reach the end
+        else sp.edit().putBoolean("done_" + lesson, true).apply();
+        if (markQueue.isEmpty()) refreshList(); // read the list again, with the new mark
+        else nextMark();
+    }
+
+    void markByPlay(final String lesson) {
         h.post(new Runnable() {
             public void run() {
                 if (probeLesson != null || PlayerService.sWeb || PlayerService.sLoading) return; // probe is busy
@@ -351,6 +382,11 @@ public class MainActivity extends Activity {
 
     class SiteBridge {
         @JavascriptInterface
+        public void onMarkRow(final String code, final String res) {
+            h.post(new Runnable() { public void run() { if (siteMark != null && lessonCode(siteMark).equals(code)) markDone(siteMark, res); } });
+        }
+
+        @JavascriptInterface
         public void onDebug(String d) { sp.edit().putString("dbg", d == null ? "" : d).apply(); }
 
         @JavascriptInterface
@@ -365,6 +401,7 @@ public class MainActivity extends Activity {
                         uiJs("status('לא הצלחתי לקרוא את רשימת הסיפורים')");
                     }
                     site.loadUrl("about:blank");
+                    nextMark();
                 }
             });
         }

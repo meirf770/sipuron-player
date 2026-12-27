@@ -6,6 +6,8 @@
     return /unmark|completed|הושלם|נצפה/i.test(t);
   }
   function heard(a){
+    var row=a.closest('.lv-lesson-row');
+    if(row){ var st=row.querySelector('[class*="lv-lesson-status"]'); if(st) return /lv-lesson-status--done/.test(st.className); }
     var node=a;
     for(var k=0;k<4;k++){
       node=node.parentElement; if(!node) break;

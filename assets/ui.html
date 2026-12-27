@@ -70,7 +70,7 @@
   <input class="search" id="q" type="search" placeholder="חיפוש סיפור לפי מילה או מספר">
   <div class="lh"><h2>כל הסיפורים</h2><button id="unh" class="chip">רק מה שלא שמעתי</button></div>
   <div id="list"></div>
-  <div class="links"><a href="#" id="ref">לרענן את הרשימה</a><a href="#" id="site">לפתוח את האתר</a><a href="#" id="upd">לבדוק עדכון</a><a href="#" id="dbg">להעתיק פרטים לבדיקה</a><div class="ver" id="ver"></div></div>
+  <div class="links"><a href="#" id="ref">לרענן את הרשימה</a><a href="#" id="site">לפתוח את האתר</a><a href="#" id="upd">לבדוק עדכון</a><a href="#" id="dbg" style="display:none">להעתיק פרטים לבדיקה</a><div class="ver" id="ver"></div></div>
 </div>
 
 <div class="bar" id="bar">
@@ -146,6 +146,8 @@ $('unh').onclick=function(){ onlyNew=!onlyNew; localStorage.setItem('onlyNew',on
 showChip();
 $('upd').onclick=function(e){ e.preventDefault(); App.checkUpdate(); };
 try{ $('ver').textContent='גרסה '+App.version(); }catch(e){}
+$('ver').addEventListener('click',function(){ verTaps=(verTaps||0)+1; if(verTaps>=7) $('dbg').style.display='inline'; });
+var verTaps=0;
 $('dbg').onclick=function(e){ e.preventDefault(); App.copyDebug(); };
 $('ref').onclick=function(e){ e.preventDefault(); App.refresh(); };
 $('site').onclick=function(e){ e.preventDefault(); App.openSite(); };
