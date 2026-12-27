@@ -551,13 +551,36 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         live = this;
-        long at = sp.getLong("listAt", 0);
-        if (System.currentTimeMillis() - at > 60 * 60 * 1000 && !scraping && !loginMode) refreshList();
+        if (listStale(10) && !scraping && !loginMode) refreshList();
+        h.removeCallbacks(tick);
+        h.postDelayed(tick, 5 * 60 * 1000);
     }
+
+    // A new story usually goes up at 17:00 Israel time.
+    static long lastDrop(long now) {
+        java.util.Calendar c = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone("Asia/Jerusalem"));
+        c.setTimeInMillis(now);
+        c.set(java.util.Calendar.HOUR_OF_DAY, 17); c.set(java.util.Calendar.MINUTE, 0);
+        c.set(java.util.Calendar.SECOND, 0); c.set(java.util.Calendar.MILLISECOND, 0);
+        long t = c.getTimeInMillis();
+        return t > now ? t - 24L * 60 * 60 * 1000 : t;
+    }
+
+    boolean listStale(int minutes) {
+        long now = System.currentTimeMillis(), at = sp.getLong("listAt", 0);
+        return now - at > minutes * 60L * 1000 || at < lastDrop(now);
+    }
+
+    final Runnable tick = new Runnable() { public void run() {
+        if (live != MainActivity.this) return;
+        if (listStale(30) && !scraping && !loginMode) refreshList();
+        h.postDelayed(this, 5 * 60 * 1000);
+    }};
 
     @Override
     protected void onPause() {
         super.onPause();
+        h.removeCallbacks(tick);
         CookieManager.getInstance().flush();
     }
 
