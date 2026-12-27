@@ -484,8 +484,9 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public String done() {
             StringBuilder b = new StringBuilder("{");
-            for (String k : sp.getAll().keySet()) {
-                if (k.startsWith("done_")) { if (b.length() > 1) b.append(','); b.append(JSONObject.quote(k.substring(5))).append(":1"); }
+            // The site decides what is heard. A story finished here shows a ✓ only until the site has it.
+            for (String u : sp.getStringSet("markq", new java.util.HashSet<String>())) {
+                if (b.length() > 1) b.append(','); b.append(JSONObject.quote(u)).append(":1");
             }
             return b.append('}').toString();
         }
