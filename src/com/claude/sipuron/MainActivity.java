@@ -45,7 +45,7 @@ public class MainActivity extends Activity {
     private boolean probeWeb, loginMode, scraping;
     private int probeToken;
     private String scrapeJs, probeJs, webJs, markJs, guardJs;
-    private boolean probeMark;
+    private boolean probeMark, probePageDone;
 
     @Override
     protected void onCreate(Bundle b) {
@@ -78,7 +78,21 @@ public class MainActivity extends Activity {
                 }
                 return false;
             }
+            public void onPageStarted(WebView v, String url, android.graphics.Bitmap f) {
+                // Put the guard in as early as possible, before the site's player can start by itself.
+                final int tok = probeToken;
+                final long until = System.currentTimeMillis() + 8000;
+                h.post(new Runnable() {
+                    public void run() {
+                        if (tok != probeToken || probeLesson == null || System.currentTimeMillis() > until || probePageDone) return;
+                        probe.evaluateJavascript("window.__token=" + tok + ";" + guardJs, null);
+                        h.postDelayed(this, 40);
+                    }
+                });
+                probePageDone = false;
+            }
             public void onPageFinished(WebView v, String url) {
+                probePageDone = true;
                 if (isLogin(url)) { needLogin(); PlayerService.setError("צריך להתחבר לסיפורון"); return; }
                 if (url.contains("/SIPURON/") && probeLesson != null)
                     v.evaluateJavascript("window.__token=" + probeToken + ";" + guardJs + ";" + (probeMark ? markJs : probeWeb ? webJs : probeJs), null);
@@ -231,6 +245,7 @@ public class MainActivity extends Activity {
                 java.util.Set<String> q = new java.util.HashSet<>(sp.getStringSet("markq", new java.util.HashSet<String>()));
                 q.add(lesson);
                 sp.edit().putStringSet("markq", q).putInt("marktries_" + lesson, 0).apply();
+                log("queued " + lessonCode(lesson));
                 nextMark();
             }
         });
@@ -253,14 +268,14 @@ public class MainActivity extends Activity {
         try {
             java.util.Set<String> q = new java.util.HashSet<>(sp.getStringSet("markq", new java.util.HashSet<String>()));
             org.json.JSONArray a = new org.json.JSONArray(json);
-            if (!sp.getBoolean("migrated21", false)) {
+            if (!sp.getBoolean("migrated22", false)) {
                 // Stories heard in the app before marking worked: mark them on the site once.
                 for (int i = 0; i < a.length(); i++) {
                     org.json.JSONObject o = a.getJSONObject(i);
                     String u = o.optString("u");
-                    if (o.optInt("c") != 1 && sp.getBoolean("done_" + u, false)) q.add(u);
+                    if (o.optInt("c") != 1 && sp.getBoolean("done_" + u, false)) { q.add(u); sp.edit().putInt("marktries_" + u, 0).apply(); }
                 }
-                sp.edit().putBoolean("migrated21", true).apply();
+                sp.edit().putBoolean("migrated22", true).apply();
             }
             if (q.isEmpty()) { sp.edit().putStringSet("markq", q).apply(); return; }
             for (int i = 0; i < a.length(); i++) {
@@ -282,10 +297,19 @@ public class MainActivity extends Activity {
                 probeWeb = false;
                 probeMark = true;
                 final int tok = ++probeToken;
-                loadProbe(lesson);
+                log("mark start " + lessonCode(lesson));
+                probe.getSettings().setMediaPlaybackRequiresUserGesture(false);
+                probe.loadUrl(lesson);
                 h.postDelayed(new Runnable() { public void run() { endMark(tok); } }, 45000);
             }
         });
+    }
+
+    void log(String m) {
+        String l = sp.getString("marklog", "");
+        l = new java.text.SimpleDateFormat("dd/MM HH:mm:ss").format(new java.util.Date()) + " " + m + "\n" + l;
+        if (l.length() > 3000) l = l.substring(0, 3000);
+        sp.edit().putString("marklog", l).apply();
     }
 
     private void loadProbe(String url) {
@@ -354,8 +378,13 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
-        public void onMarked(final int token, boolean ok) {
-            h.post(new Runnable() { public void run() { endMark(token); } });
+        public void onMarkNote(int token, final String note) {
+            h.post(new Runnable() { public void run() { log("mark note " + note); } });
+        }
+
+        @JavascriptInterface
+        public void onMarked(final int token, final boolean ok) {
+            h.post(new Runnable() { public void run() { log("mark end " + (ok ? "ok" : "fail")); endMark(token); } });
         }
 
         @JavascriptInterface
@@ -434,7 +463,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface public int boost() { return sp.getInt("boost", 0); }
         @JavascriptInterface
         public void copyDebug() {
-            final String d = "list items: " + sp.getString("list", "[]").length() + "\n" + sp.getString("dbg", "");
+            final String d = "list items: " + sp.getString("list", "[]").length() + "\nqueue: " + sp.getStringSet("markq", new java.util.HashSet<String>()) + "\n" + sp.getString("marklog", "") + "\n" + sp.getString("dbg", "");
             h.post(new Runnable() {
                 public void run() {
                     android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);

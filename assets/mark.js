@@ -18,11 +18,11 @@
           setTimeout(function(){ finish(true); },1500);
         });
         try{ m.currentTime=Math.max(0,m.duration-1.5); }catch(e){}
-        var p=m.play(); if(p&&p.catch) p.catch(function(){});
+        var p=m.play(); if(p&&p.catch) p.catch(function(e){ try{ Probe.onMarkNote(tok,'play refused: '+e.name); }catch(x){} });
       };
       run(); return;
     }
-    if(++tries<50) setTimeout(go,400); else finish(false);
+    if(++tries<50) setTimeout(go,400); else { try{ Probe.onMarkNote(tok,'no player'); }catch(x){} finish(false); }
   }
   try{ Probe.allowPlay(tok); }catch(e){}
   setTimeout(go,300);
