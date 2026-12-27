@@ -1,6 +1,6 @@
 (function(){
   var tok=window.__token, tries=0, m=null, clicked=false;
-  function pick(){ var ms=document.querySelectorAll('audio,video'); return ms.length?ms[0]:null; }
+  function pick(){ if(window.__media) return window.__media; var ms=document.querySelectorAll('audio,video'); return ms.length?ms[0]:null; }
   function tick(){
     if(!m) return;
     try{ Probe.onTick(tok, Math.round(m.currentTime*1000), isFinite(m.duration)?Math.round(m.duration*1000):0, !m.paused, !!m.ended); }catch(e){}

@@ -300,7 +300,7 @@ public class MainActivity extends Activity {
                 log("mark start " + lessonCode(lesson));
                 probe.getSettings().setMediaPlaybackRequiresUserGesture(false);
                 probe.loadUrl(lesson);
-                h.postDelayed(new Runnable() { public void run() { endMark(tok); } }, 45000);
+                h.postDelayed(new Runnable() { public void run() { if (tok == probeToken && probeMark) log("mark timeout"); endMark(tok); } }, 90000);
             }
         });
     }
