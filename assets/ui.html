@@ -8,7 +8,7 @@
   :root { --p:#622eb4; --p2:#8a5be0; --bg:#f6f3fc; --card:#fff; --txt:#1d1530; --mut:#6c6580; --ok:#1f9d61; }
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   body { margin:0; font-family: system-ui, "Noto Sans Hebrew", sans-serif; background:var(--bg); color:var(--txt); padding-bottom:170px; }
-  header { background:linear-gradient(135deg,var(--p),var(--p2)); color:#fff; padding:18px 16px 16px; }
+  header { position:relative; background:linear-gradient(135deg,var(--p),var(--p2)); color:#fff; padding:18px 16px 16px; }
   header h1 { margin:0; font-size:24px; text-align:center; }
   header .logo { width:78%; max-width:340px; display:block; margin:0 auto; }
   header .sub { opacity:.9; font-size:14px; margin-top:4px; text-align:center; }
@@ -51,12 +51,22 @@
   .ctl button { display:flex; align-items:center; justify-content:center; padding:0; border:0; background:#efe8fa; color:var(--p); border-radius:50%; width:52px; height:52px; font-size:15px; font-weight:700; }
   .ctl .pp { width:68px; height:68px; background:var(--p); color:#fff; font-size:28px; }
   .ctl .sp { border-radius:12px; width:auto; padding:0 12px; height:40px; font-size:14px; }
+  .menu { position:absolute; top:12px; right:12px; width:44px; height:44px; border:0; border-radius:12px; background:rgba(255,255,255,.18); color:#fff; display:flex; align-items:center; justify-content:center; }
+  .dim { position:fixed; inset:0; background:rgba(20,10,40,.45); display:none; z-index:20; }
+  .dim.on { display:block; }
+  .drawer { position:fixed; top:0; bottom:0; right:0; width:78%; max-width:330px; background:#fff; z-index:21; transform:translateX(105%); transition:transform .2s; padding:18px 14px; box-shadow:-4px 0 18px rgba(40,20,80,.2); }
+  .drawer.on { transform:none; }
+  .drawer h3 { margin:4px 4px 14px; color:var(--p); font-size:18px; }
+  .drawer button { display:block; width:100%; text-align:right; border:0; background:#f3eefc; color:var(--txt); border-radius:12px; padding:14px; font-size:17px; margin-bottom:8px; }
+  .drawer button.cur { background:var(--p); color:#fff; font-weight:700; }
+  .drawer button small { display:block; font-size:13px; opacity:.75; margin-top:2px; }
 </style>
 </head>
 <body>
 <header>
+  <button class="menu" id="menu" aria-label="תפריט"><svg viewBox="0 0 24 24" width="26" height="26"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
   <h1><img src="logo.png" alt="סיפורון" class="logo"></h1>
-  <div class="sub">סיפור חדש בכל יום</div>
+  <div class="sub" id="sub">סיפור חדש בכל יום</div>
 </header>
 <div class="wrap">
   <button class="shema" id="shema">קריאת שמע <small id="shemaD"></small></button>
@@ -68,9 +78,15 @@
   </div>
   <div class="status" id="status"></div>
   <input class="search" id="q" type="search" placeholder="חיפוש סיפור לפי מילה או מספר">
-  <div class="lh"><h2>כל הסיפורים</h2><button id="unh" class="chip">רק מה שלא שמעתי</button></div>
+  <div class="lh"><h2 id="lt">כל הסיפורים</h2><button id="unh" class="chip">רק מה שלא שמעתי</button></div>
   <div id="list"></div>
   <div class="links"><a href="#" id="ref">לרענן את הרשימה</a><a href="#" id="site">לפתוח את האתר</a><a href="#" id="upd">לבדוק עדכון</a><a href="#" id="dbg" style="display:none">להעתיק פרטים לבדיקה</a><div class="ver" id="ver"></div></div>
+</div>
+
+<div class="dim" id="dim"></div>
+<div class="drawer" id="drawer">
+  <h3>התכנים שלי</h3>
+  <div id="courses"></div>
 </div>
 
 <div class="bar" id="bar">
@@ -88,6 +104,18 @@
 </div>
 
 <script>
+var COURSES=[
+  {k:'SIPURON', t:'מאגר כל הסיפורים', s:'סיפור חדש בכל יום'},
+  {k:'1753715354390-2', t:'משניות מוזיקליות', s:'פרק א מפרקי אבות'},
+  {k:'1753715354390-3', t:'סיפור בהמשכים', s:'חבורת מקרבי הגאולה'},
+  {k:'video', t:'הצגות לצפייה', s:'וידאו, נפתח באתר'}
+];
+function curCourse(){ try{ return App.course(); }catch(e){ return 'SIPURON'; } }
+function courseInfo(k){ for(var i=0;i<COURSES.length;i++) if(COURSES[i].k===k) return COURSES[i]; return COURSES[0]; }
+function openMenu(on){ $('dim').className='dim'+(on?' on':''); $('drawer').className='drawer'+(on?' on':''); if(on) drawCourses(); }
+function drawCourses(){ var c=curCourse(), h='';
+  COURSES.forEach(function(x,i){ h+='<button data-i="'+i+'" class="'+(x.k===c?'cur':'')+'">'+x.t+'<small>'+x.s+'</small></button>'; });
+  $('courses').innerHTML=h; }
 var onlyNew=localStorage.getItem('onlyNew')==='1';
 var items=[], shema=null, newest=null, done={}, st={}, dragging=false;
 var ICON_PLAY='<svg viewBox="0 0 24 24" width="34" height="34"><path d="M8.5 5.5v13l10.5-6.5z" fill="currentColor"/></svg>', ICON_PAUSE='<svg viewBox="0 0 24 24" width="32" height="32"><rect x="6" y="5" width="4.2" height="14" rx="1.2" fill="currentColor"/><rect x="13.8" y="5" width="4.2" height="14" rx="1.2" fill="currentColor"/></svg>', ICON_LOAD='<svg viewBox="0 0 24 24" width="32" height="32"><circle cx="5" cy="12" r="2.2" fill="currentColor"/><circle cx="12" cy="12" r="2.2" fill="currentColor"/><circle cx="19" cy="12" r="2.2" fill="currentColor"/></svg>', lastIc='r';
@@ -107,10 +135,16 @@ function fmt(ms){ if(!ms||ms<0) ms=0; var s=Math.floor(ms/1000), m=Math.floor(s/
 function play(it){ if(!it) return; App.play(it.u, it.t); st.lesson=it.u; render(); }
 
 function onList(){
+  var ci=courseInfo(curCourse()), main=ci.k==='SIPURON';
+  $('sub').textContent=main? 'סיפור חדש בכל יום' : ci.t;
+  $('lt').textContent=main? 'כל הסיפורים' : ci.t;
+  $('shema').style.display=main?'':'none';
+  $('today').style.display='none';
   try{ items=JSON.parse(App.list()||'[]'); }catch(e){ items=[]; }
   loadDone();
   shema=null; newest=null;
   items.forEach(function(it){
+    if(!main) return;
     if(!shema && it.t.indexOf('קריאת שמע')>=0) shema=it;
     if(it.n!=null && (!newest || it.n>newest.n)) newest=it;
   });
@@ -141,6 +175,11 @@ $('list').addEventListener('click',function(e){ var r=e.target.closest('.row'); 
 $('shema').onclick=function(){ if(shema) play(shema); else status('קריאת שמע עוד לא נמצאה ברשימה'); };
 $('todayB').onclick=function(){ play(newest); };
 $('q').oninput=render;
+$('menu').onclick=function(){ openMenu(true); };
+$('dim').onclick=function(){ openMenu(false); };
+$('courses').addEventListener('click',function(e){ var b=e.target.closest('button'); if(!b) return; var x=COURSES[+b.getAttribute('data-i')]; openMenu(false);
+  if(x.k==='video'){ App.openVideo(); return; }
+  if(x.k!==curCourse()){ $('q').value=''; App.setCourse(x.k); window.scrollTo(0,0); } });
 function showChip(){ $('unh').className='chip'+(onlyNew?' on':''); }
 $('unh').onclick=function(){ onlyNew=!onlyNew; localStorage.setItem('onlyNew',onlyNew?'1':'0'); showChip(); render(); };
 showChip();

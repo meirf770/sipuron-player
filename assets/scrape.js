@@ -1,4 +1,5 @@
 (function(){
+  var CO=window.__course||'SIPURON', SEL='a[href*="/s/98808/'+CO+'/"]';
   function pauseAll(){ document.querySelectorAll('audio,video').forEach(function(m){ try{ m.muted=true; m.pause(); }catch(e){} }); }
   function marked(e){
     var t=(e.getAttribute('alt')||'')+' '+(e.getAttribute('aria-label')||'')+' '+(e.getAttribute('title')||'');
@@ -11,7 +12,7 @@
     var node=a;
     for(var k=0;k<4;k++){
       node=node.parentElement; if(!node) break;
-      if(node.querySelectorAll('a[href*="/SIPURON/"]').length>1) break;
+      if(node.querySelectorAll(SEL).length>1) break;
       if(/unmark lesson as completed/i.test(node.innerHTML||'')) return true;
       var all=node.querySelectorAll('img,svg,title,button,i,span,[role=img]');
       for(var j=0;j<all.length;j++){ if(!a.contains(all[j]) && marked(all[j])) return true; }
@@ -20,7 +21,7 @@
   }
   function collect(){
     var out=[], seen={};
-    document.querySelectorAll('a[href*="/SIPURON/"]').forEach(function(a){
+    document.querySelectorAll(SEL).forEach(function(a){
       var h=a.getAttribute('href')||'';
       if(h.indexOf('accessibility')>=0) return;
       var t=(a.textContent||'').replace(/\s+/g,' ').trim();
@@ -35,6 +36,7 @@
       var c=heard(a)?1:0;
       out.push({u:url, t:title, d:dur, n:nm?parseInt(nm[1],10):null, c:c});
     });
+    if(CO!=='SIPURON'){ var N=out.length; out.forEach(function(x,i){ x.n=N-i; }); }
     return out;
   }
   var tries=0, clicked=false, lastSig='', stable=0;
@@ -55,7 +57,7 @@
     if(stable<6 && ++tries<60){ setTimeout(go,500); return; }
     Site.onList(JSON.stringify(list));
     try{
-      var as=document.querySelectorAll('a[href*="/SIPURON/"]'), dbg='';
+      var as=document.querySelectorAll(SEL), dbg='';
       for(var q=0;q<as.length && dbg.length<6000;q++){
         var tx=as[q].textContent||''; if(!/^\s*3(6|7)\d\./.test(tx)) continue;
         var nd=as[q]; for(var k=0;k<3 && nd.parentElement;k++) nd=nd.parentElement;

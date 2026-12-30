@@ -35,6 +35,36 @@ import java.io.InputStream;
  */
 public class MainActivity extends Activity {
     static final String HOME = "https://my.schooler.biz/s/98808/SIPURON/Kjb7y40";
+    static final String BASE = "https://my.schooler.biz/s/98808/";
+    // key -> first page of the course
+    static final String[][] COURSES = {
+        {"SIPURON", HOME},
+        {"1753715354390-2", BASE + "1753715354390-2/ZhqNguc"},
+        {"1753715354390-3", BASE + "1753715354390-3/6zI8Z6c"},
+    };
+    static final String VIDEO = BASE + "1753715354390/bOSBswY";
+    boolean videoMode = false;
+    TextView loginText;
+    static final String LOGIN_TEXT = "התחבר פעם אחת לסיפורון, והנגן ייפתח מעצמו";
+    String scrapeCourse = "SIPURON";
+
+    String course() { return sp.getString("course", "SIPURON"); }
+    static String courseHome(String c) { for (String[] x : COURSES) if (x[0].equals(c)) return x[1]; return HOME; }
+    static String listKey(String c) { return "SIPURON".equals(c) ? "list" : "list_" + c; }
+    static String atKey(String c) { return "SIPURON".equals(c) ? "listAt" : "listAt_" + c; }
+    /** The course part of a lesson address, or null. */
+    static String courseOf(String url) {
+        if (url == null) return null;
+        int i = url.indexOf("/s/98808/");
+        if (i < 0) return null;
+        String r = url.substring(i + 9);
+        int j = r.indexOf('/');
+        if (j <= 0) return null;
+        String c = r.substring(0, j);
+        for (String[] x : COURSES) if (x[0].equals(c)) return c;
+        return null;
+    }
+    static boolean isLessonUrl(String url) { return courseOf(url) != null; }
     static volatile MainActivity live;
 
     private final Handler h = new Handler(Looper.getMainLooper());
@@ -72,7 +102,7 @@ public class MainActivity extends Activity {
         probe.setWebViewClient(new WebViewClient() {
             public boolean shouldOverrideUrlLoading(WebView v, String url) {
                 // The site moves on to the next story by itself after the end: don't follow it.
-                if (probeLesson != null && url != null && url.contains("/SIPURON/") && !sameLesson(url, probeLesson)) {
+                if (probeLesson != null && url != null && isLessonUrl(url) && !sameLesson(url, probeLesson)) {
                     stopProbe();
                     return true;
                 }
@@ -94,7 +124,7 @@ public class MainActivity extends Activity {
             public void onPageFinished(WebView v, String url) {
                 probePageDone = true;
                 if (isLogin(url)) { needLogin(); PlayerService.setError("צריך להתחבר לסיפורון"); return; }
-                if (url.contains("/SIPURON/") && probeLesson != null)
+                if (isLessonUrl(url) && probeLesson != null)
                     v.evaluateJavascript("window.__token=" + probeToken + ";" + guardJs + ";" + (probeMark ? markJs : probeWeb ? webJs : probeJs), null);
             }
         });
@@ -107,7 +137,8 @@ public class MainActivity extends Activity {
         bar.setBackgroundColor(Color.rgb(98, 46, 180));
         bar.setGravity(Gravity.CENTER_VERTICAL);
         TextView tv = new TextView(this);
-        tv.setText("התחבר פעם אחת לסיפורון, והנגן ייפתח מעצמו");
+        loginText = tv;
+        tv.setText(LOGIN_TEXT);
         tv.setTextColor(Color.WHITE);
         tv.setTextSize(16);
         tv.setPadding(30, 30, 30, 30);
@@ -123,9 +154,10 @@ public class MainActivity extends Activity {
         site.setWebViewClient(new WebViewClient() {
             public void onPageFinished(WebView v, String url) {
                 if (isLogin(url)) { needLogin(); return; }
-                if (url.contains("/SIPURON/")) {
+                if (videoMode) return;
+                if (isLessonUrl(url)) {
                     if (loginMode) hideLogin();
-                    if (!scraping) { scraping = true; v.evaluateJavascript(scrapeJs, null); }
+                    if (!scraping) { scraping = true; scrapeCourse = courseOf(url); v.evaluateJavascript("window.__course=" + JSONObject.quote(scrapeCourse) + ";" + scrapeJs, null); }
                 } else if (url.startsWith("https://my.schooler.biz/") && loginMode) {
                     // Signed in: the site goes to its home page. Go on to the stories.
                     v.loadUrl(home());
@@ -162,7 +194,7 @@ public class MainActivity extends Activity {
         return w;
     }
 
-    private String home() { return sp.getString("home", HOME); }
+    private String home() { return courseHome(course()); }
 
     static boolean isLogin(String url) {
         return url != null && (url.contains("/login") || url.contains("/signup") || url.contains("/reset"));
@@ -178,14 +210,18 @@ public class MainActivity extends Activity {
 
     private void hideLogin() {
         loginMode = false;
+        if (videoMode) { videoMode = false; site.loadUrl("about:blank"); if (loginText != null) loginText.setText(LOGIN_TEXT); }
         ui.setVisibility(View.VISIBLE);
         CookieManager.getInstance().flush();
     }
 
-    void refreshList() {
+    void refreshList() { refreshList(course()); }
+
+    void refreshList(String c) {
+        if (videoMode) return;
         scraping = false;
-        site.loadUrl(home());
-        uiJs("status('מעדכן את רשימת הסיפורים...')");
+        site.loadUrl(courseHome(c));
+        if (c.equals(course())) uiJs("status('מעדכן את הרשימה...')");
     }
 
     private void uiJs(final String js) {
@@ -251,7 +287,8 @@ public class MainActivity extends Activity {
 
     String[] nextAfter(String lesson) {
         try {
-            org.json.JSONArray a = new org.json.JSONArray(sp.getString("list", "[]"));
+            String lc = courseOf(lesson); if (lc == null) lc = course();
+            org.json.JSONArray a = new org.json.JSONArray(sp.getString(listKey(lc), "[]"));
             int cur = -1;
             for (int i = 0; i < a.length(); i++) { org.json.JSONObject o = a.getJSONObject(i); if (sameLesson(o.optString("u"), lesson) && !o.isNull("n")) cur = o.optInt("n"); }
             if (cur < 0) return null;
@@ -361,9 +398,10 @@ public class MainActivity extends Activity {
     }
 
     static String lessonCode(String url) {
-        int i = url.indexOf("/SIPURON/");
-        if (i < 0) return url;
-        String c = url.substring(i + 9);
+        String co = courseOf(url);
+        if (co == null) return url;
+        int i = url.indexOf("/s/98808/" + co + "/");
+        String c = url.substring(i + 10 + co.length());
         int q = c.indexOf('?'); if (q >= 0) c = c.substring(0, q);
         q = c.indexOf('#'); if (q >= 0) c = c.substring(0, q);
         q = c.indexOf('/'); if (q >= 0) c = c.substring(0, q);
@@ -375,10 +413,12 @@ public class MainActivity extends Activity {
     private void endMark(int tok) {
         if (tok != probeToken || !probeMark) return;
         probeMark = false;
+        String lc = courseOf(probeLesson);
+        final String mc = lc == null ? course() : lc;
         probeLesson = null;
         probe.getSettings().setMediaPlaybackRequiresUserGesture(true);
         probe.loadUrl("about:blank");
-        h.postDelayed(new Runnable() { public void run() { if (!scraping) refreshList(); } }, 1500);
+        h.postDelayed(new Runnable() { public void run() { if (!scraping) refreshList(mc); } }, 1500);
     }
 
     void webCmd(final String cmd) {
@@ -402,7 +442,7 @@ public class MainActivity extends Activity {
         public void onNav(final int token, final String href) {
             h.post(new Runnable() { public void run() {
                 if (token != probeToken || probeLesson == null || href == null) return;
-                if (href.contains("/SIPURON/") && !sameLesson(href, probeLesson)) stopProbe();
+                if (isLessonUrl(href) && !sameLesson(href, probeLesson)) stopProbe();
             } });
         }
 
@@ -474,9 +514,9 @@ public class MainActivity extends Activity {
                 public void run() {
                     scraping = false;
                     if (json != null && json.length() > 10) {
-                        sp.edit().putString("list", json).putLong("listAt", System.currentTimeMillis()).apply();
+                        sp.edit().putString(listKey(scrapeCourse), json).putLong(atKey(scrapeCourse), System.currentTimeMillis()).apply();
                         confirmMarks(json);
-                        uiJs("onList()");
+                        if (scrapeCourse.equals(course())) uiJs("onList()");
                     } else {
                         uiJs("status('לא הצלחתי לקרוא את רשימת הסיפורים')");
                     }
@@ -488,7 +528,29 @@ public class MainActivity extends Activity {
     }
 
     class UiBridge {
-        @JavascriptInterface public String list() { return sp.getString("list", "[]"); }
+        @JavascriptInterface public String list() { return sp.getString(listKey(course()), "[]"); }
+        @JavascriptInterface public String course() { return MainActivity.this.course(); }
+        @JavascriptInterface
+        public void setCourse(final String c) {
+            h.post(new Runnable() { public void run() {
+                if (courseOf(courseHome(c) ) == null) return;
+                sp.edit().putString("course", c).apply();
+                uiJs("onList()");
+                if (listStale(10) && !loginMode) refreshList();
+            }});
+        }
+        @JavascriptInterface
+        public void openVideo() {
+            h.post(new Runnable() { public void run() {
+                videoMode = true;
+                loginMode = true;
+                if (loginText != null) loginText.setText("הצגות לצפייה");
+                scraping = false;
+                ui.setVisibility(View.GONE);
+                site.getSettings().setMediaPlaybackRequiresUserGesture(true);
+                site.loadUrl(VIDEO);
+            }});
+        }
         @JavascriptInterface public void setBoostIdle(int mb) { PlayerService.sBoost = mb; sp.edit().putInt("boost", mb).apply(); }
         @JavascriptInterface public int boost() { return sp.getInt("boost", 0); }
         @JavascriptInterface public boolean auto() { return sp.getBoolean("auto", false); }
@@ -511,7 +573,7 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void checkUpdate() { h.post(new Runnable() { public void run() { Updater.check(MainActivity.this, true); } }); }
-        @JavascriptInterface public long listAt() { return sp.getLong("listAt", 0); }
+        @JavascriptInterface public long listAt() { return sp.getLong(atKey(MainActivity.this.course()), 0); }
 
         @JavascriptInterface
         public String done() {
@@ -588,7 +650,7 @@ public class MainActivity extends Activity {
     }
 
     boolean listStale(int minutes) {
-        return System.currentTimeMillis() - sp.getLong("listAt", 0) > minutes * 60L * 1000;
+        return System.currentTimeMillis() - sp.getLong(atKey(course()), 0) > minutes * 60L * 1000;
     }
 
     @Override
