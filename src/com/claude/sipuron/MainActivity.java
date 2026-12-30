@@ -195,6 +195,7 @@ public class MainActivity extends Activity {
     // ---------- play a story ----------
 
     void startLesson(String url, String title) {
+        endedFired = "";
         if (url.equals(PlayerService.sLesson) && PlayerService.inst != null && !PlayerService.sLoading
                 && PlayerService.sErr.isEmpty()) {
             PlayerService.inst.toggle();
@@ -239,6 +240,34 @@ public class MainActivity extends Activity {
      * which is when the site marks it as heard. Waiting stories are kept, so a closed app
      * finishes the job the next time it opens. The list read afterwards confirms it.
      */
+    /** Called when a story finishes; with "ברצף" on, the next (older) story starts. */
+    void storyEnded(final String lesson) {
+        h.post(new Runnable() { public void run() {
+            if (!sp.getBoolean("auto", false)) return;
+            String[] nx = nextAfter(lesson);
+            if (nx != null) startLesson(nx[0], nx[1]);
+        }});
+    }
+
+    String[] nextAfter(String lesson) {
+        try {
+            org.json.JSONArray a = new org.json.JSONArray(sp.getString("list", "[]"));
+            int cur = -1;
+            for (int i = 0; i < a.length(); i++) { org.json.JSONObject o = a.getJSONObject(i); if (sameLesson(o.optString("u"), lesson) && !o.isNull("n")) cur = o.optInt("n"); }
+            if (cur < 0) return null;
+            org.json.JSONObject best = null;
+            for (int i = 0; i < a.length(); i++) {
+                org.json.JSONObject o = a.getJSONObject(i);
+                if (o.isNull("n")) continue;
+                int n = o.optInt("n");
+                if (n < cur && (best == null || n > best.optInt("n"))) best = o;
+            }
+            return best == null ? null : new String[]{ best.optString("u"), best.optString("t") };
+        } catch (Exception e) { return null; }
+    }
+
+    String endedFired = "";
+
     void markOnSite(final String lesson) {
         h.post(new Runnable() {
             public void run() {
@@ -428,6 +457,7 @@ public class MainActivity extends Activity {
             PlayerService.sDur = dur;
             PlayerService.sPlaying = playing;
             if (ended) sp.edit().putBoolean("done_" + PlayerService.sLesson, true).putInt("pos_" + PlayerService.sLesson, 0).apply();
+            if (ended && !PlayerService.sLesson.equals(endedFired)) { endedFired = PlayerService.sLesson; storyEnded(PlayerService.sLesson); }
             final PlayerService p = PlayerService.inst;
             if (p != null) h.post(new Runnable() { public void run() { p.refresh(); } });
         }
@@ -461,6 +491,8 @@ public class MainActivity extends Activity {
         @JavascriptInterface public String list() { return sp.getString("list", "[]"); }
         @JavascriptInterface public void setBoostIdle(int mb) { PlayerService.sBoost = mb; sp.edit().putInt("boost", mb).apply(); }
         @JavascriptInterface public int boost() { return sp.getInt("boost", 0); }
+        @JavascriptInterface public boolean auto() { return sp.getBoolean("auto", false); }
+        @JavascriptInterface public void setAuto(boolean on) { sp.edit().putBoolean("auto", on).apply(); }
         @JavascriptInterface
         public void copyDebug() {
             final String d = "list items: " + sp.getString("list", "[]").length() + "\nqueue: " + sp.getStringSet("markq", new java.util.HashSet<String>()) + "\n" + sp.getString("marklog", "") + "\n" + sp.getString("dbg", "");

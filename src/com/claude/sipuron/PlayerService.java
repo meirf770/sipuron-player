@@ -229,7 +229,7 @@ public class PlayerService extends Service implements MediaPlayer.OnPreparedList
         refresh();
         abandonFocus();
         MainActivity act = MainActivity.live;
-        if (act != null) act.markOnSite(sLesson);
+        if (act != null) { String l = sLesson; act.storyEnded(l); act.markOnSite(l); }
     }
 
     @Override

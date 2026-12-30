@@ -74,7 +74,7 @@
 </div>
 
 <div class="bar" id="bar">
-  <div class="top"><div class="bt" id="bt"></div><button id="boost" class="boost" aria-label="הגברה"></button></div>
+  <div class="top"><div class="bt" id="bt"></div><button id="auto" class="boost" aria-label="הפעלה ברצף"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M4 6h11M4 11h11M4 16h7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M15 14v6l5-3z" fill="currentColor"/></svg><span class="pl">ברצף</span></button><button id="boost" class="boost" aria-label="הגברה"></button></div>
   <div class="msg" id="msg"></div>
   <input type="range" id="seek" min="0" max="1000" value="0">
   <div class="times"><span id="tp">0:00</span><span id="td">0:00</span></div>
@@ -151,6 +151,9 @@ var verTaps=0;
 $('dbg').onclick=function(e){ e.preventDefault(); App.copyDebug(); };
 $('ref').onclick=function(e){ e.preventDefault(); App.refresh(); };
 $('site').onclick=function(e){ e.preventDefault(); App.openSite(); };
+function showAuto(){ $('auto').className='boost'+(App.auto()?' hi':''); }
+$('auto').onclick=function(){ App.setAuto(!App.auto()); showAuto(); };
+showAuto();
 $('boost').onclick=function(){ var cur=st.boost||0, i=BOOSTS.indexOf(cur); var n=BOOSTS[(i+1)%BOOSTS.length]; App.setBoostIdle(n); App.cmd('boost:'+n); st.boost=n; showBoost(n); };
 $('pp').onclick=function(){ App.cmd('toggle'); };
 $('rew').onclick=function(){ App.cmd('rel:-10000'); };
