@@ -11,6 +11,6 @@ aapt package -f -M AndroidManifest.xml -S res -A assets -I $AJ -F out/unsigned.a
 python3 patch_manifest.py out/unsigned.apk
 zipalign -f -p 4 out/unsigned.apk out/aligned.apk
 [ -f player.keystore ] || keytool -genkeypair -keystore player.keystore -storepass sipuron -keypass sipuron -alias player -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Sipuron Player" 2>/dev/null
-apksigner sign --ks player.keystore --ks-pass pass:sipuron --key-pass pass:sipuron --out out/sipuron.apk out/aligned.apk
+apksigner sign --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true --ks player.keystore --ks-pass pass:sipuron --key-pass pass:sipuron --out out/sipuron.apk out/aligned.apk
 apksigner verify --verbose out/sipuron.apk | head -4
 ls -la out/sipuron.apk
