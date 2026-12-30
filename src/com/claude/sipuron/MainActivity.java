@@ -72,7 +72,8 @@ public class MainActivity extends Activity {
     private LinearLayout loginBox;
     private SharedPreferences sp;
     private String probeLesson, probeTitle;
-    private boolean probeWeb, loginMode, scraping;
+    private boolean probeWeb, loginMode, scraping, refreshing;
+    private long refreshAt;
     private int probeToken;
     private String scrapeJs, probeJs, webJs, markJs, guardJs;
     private boolean probeMark, probePageDone;
@@ -215,10 +216,17 @@ public class MainActivity extends Activity {
         CookieManager.getInstance().flush();
     }
 
-    void refreshList() { refreshList(course()); }
+    void refreshList() { refreshList(course(), false); }
+    void refreshList(String c) { refreshList(c, false); }
 
-    void refreshList(String c) {
+    // One refresh at a time. Two loads in a row (on open, onCreate and onResume both asked) left the
+    // second page unread: the first load had already set "scraping", so the list stayed old.
+    void refreshList(String c, boolean force) {
         if (videoMode) return;
+        long now = System.currentTimeMillis();
+        if (refreshing && !force && now - refreshAt < 30000) return;
+        refreshing = true;
+        refreshAt = now;
         scraping = false;
         site.loadUrl(courseHome(c));
         if (c.equals(course())) uiJs("status('מעדכן את הרשימה...')");
@@ -513,6 +521,7 @@ public class MainActivity extends Activity {
             h.post(new Runnable() {
                 public void run() {
                     scraping = false;
+                    refreshing = false;
                     if (json != null && json.length() > 10) {
                         sp.edit().putString(listKey(scrapeCourse), json).putLong(atKey(scrapeCourse), System.currentTimeMillis()).apply();
                         confirmMarks(json);
@@ -628,7 +637,7 @@ public class MainActivity extends Activity {
         public void setSpeedIdle(float s) { PlayerService.sSpeed = s; }
 
         @JavascriptInterface
-        public void refresh() { h.post(new Runnable() { public void run() { refreshList(); } }); }
+        public void refresh() { h.post(new Runnable() { public void run() { refreshList(MainActivity.this.course(), true); } }); }
 
         @JavascriptInterface
         public void openSite() {
@@ -646,7 +655,7 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         live = this;
-        if (listStale(10) && !scraping && !loginMode) refreshList();
+        if (listStale(10) && !loginMode) refreshList();
     }
 
     boolean listStale(int minutes) {
